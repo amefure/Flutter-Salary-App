@@ -289,6 +289,45 @@ void main() {
       expect(result.diffWinterBonus, 400);
     });
 
+    test('calculateYearlySummary: 夏季賞与は4月〜9月、冬季賞与は10月〜3月として集計すること', () {
+      /// ① Arrange (準備)
+      final source = fakePaymentSource(id: 'A');
+      final salaries = [
+        fakeSalary(
+          id: 'september-bonus',
+          paymentAmount: 100,
+          date: DateTime(2024, 9),
+          isBonus: true,
+          source: source,
+        ),
+        fakeSalary(
+          id: 'october-bonus',
+          paymentAmount: 200,
+          date: DateTime(2024, 10),
+          isBonus: true,
+          source: source,
+        ),
+        fakeSalary(
+          id: 'march-bonus',
+          paymentAmount: 300,
+          date: DateTime(2024, 3),
+          isBonus: true,
+          source: source,
+        ),
+      ];
+
+      /// ② Act (実行)
+      final result = SalaryAggregator.calculateYearlySummary(
+        selectedSources: [source],
+        selectedYear: 2024,
+        allSalaries: salaries,
+      );
+
+      /// ③ Assert (検証)
+      expect(result.summerBonus, 100);
+      expect(result.winterBonus, 500);
+    });
+
     test('calculateMaxY: 数値に応じて適切なキリの良い最大値が返ること', () {
       // 14532 -> 1.1倍で 15985 -> 次の桁で切り上げ 20000
       // ロジックによりますが、14532に対して20000、または16000などを期待

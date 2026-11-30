@@ -10,6 +10,8 @@ import 'package:salary/feature/charts/domain/model/yearly_salary_summary.dart'; 
 class SalaryAggregator {
   /// 棒グラフの表示年数：10年
   static const int DISPLAY_BAR_CHARTS = 5;
+  static const int _summerSeasonStartMonth = 4;
+  static const int _summerSeasonEndMonth = 9;
 
   /// 各グラフの計算元となる支払い元ベースの給料データを算出
   static Map<String, List<MonthlySalarySummaryItem>> groupBySourceAndMonth(
@@ -199,10 +201,10 @@ class SalaryAggregator {
         payment += s.paymentAmount;
         net += s.netSalary;
 
-        if (s.isBonus && s.createdAt.month <= 6) {
+        if (s.isBonus && s.createdAt.month >= 4 && s.createdAt.month <= _summerSeasonEndMonth) {
           summerBonus += s.paymentAmount;
         }
-        if (s.isBonus && s.createdAt.month > 6) {
+        if (s.isBonus && (s.createdAt.month >= 10 || s.createdAt.month <= 3)) {
           winterBonus += s.paymentAmount;
         }
       }
@@ -211,10 +213,10 @@ class SalaryAggregator {
         prevPayment += s.paymentAmount;
         prevNet += s.netSalary;
 
-        if (s.isBonus && s.createdAt.month <= 6) {
+        if (s.isBonus && s.createdAt.month >= 4 && s.createdAt.month <= _summerSeasonEndMonth) {
           prevSummerBonus += s.paymentAmount;
         }
-        if (s.isBonus && s.createdAt.month > 6) {
+        if (s.isBonus && (s.createdAt.month >= 10 || s.createdAt.month <= 3)) {
           prevWinterBonus += s.paymentAmount;
         }
       }
