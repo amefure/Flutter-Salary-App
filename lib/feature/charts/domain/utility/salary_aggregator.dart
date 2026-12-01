@@ -201,7 +201,9 @@ class SalaryAggregator {
         payment += s.paymentAmount;
         net += s.netSalary;
 
-        if (s.isBonus && s.createdAt.month >= 4 && s.createdAt.month <= _summerSeasonEndMonth) {
+        if (s.isBonus &&
+            s.createdAt.month >= _summerSeasonStartMonth &&
+            s.createdAt.month <= _summerSeasonEndMonth) {
           summerBonus += s.paymentAmount;
         }
         if (s.isBonus && (s.createdAt.month >= 10 || s.createdAt.month <= 3)) {
@@ -213,7 +215,9 @@ class SalaryAggregator {
         prevPayment += s.paymentAmount;
         prevNet += s.netSalary;
 
-        if (s.isBonus && s.createdAt.month >= 4 && s.createdAt.month <= _summerSeasonEndMonth) {
+        if (s.isBonus &&
+            s.createdAt.month >= _summerSeasonStartMonth &&
+            s.createdAt.month <= _summerSeasonEndMonth) {
           prevSummerBonus += s.paymentAmount;
         }
         if (s.isBonus && (s.createdAt.month >= 10 || s.createdAt.month <= 3)) {
