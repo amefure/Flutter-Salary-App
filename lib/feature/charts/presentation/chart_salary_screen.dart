@@ -253,11 +253,24 @@ class _ChartSourceSelector extends StatelessWidget {
               children:
                   selectedIndividuals
                       .map(
-                        (source) => Chip(
-                          label: Text(source.name),
-                          visualDensity: VisualDensity.compact,
-                          backgroundColor: source.themaColorEnum.color
-                              .withValues(alpha: 0.2),
+                        (source) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: source.themaColorEnum.color.withValues(
+                              alpha: 0.2,
+                            ),
+                            border: Border.all(
+                              color: source.themaColorEnum.color,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: CustomText(
+                            text: source.name,
+                            textSize: TextSize.S,
+                          ),
                         ),
                       )
                       .toList(),
