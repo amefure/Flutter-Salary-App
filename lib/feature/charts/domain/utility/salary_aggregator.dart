@@ -240,7 +240,7 @@ class SalaryAggregator {
 
   /// 「③ 年別合計金額(5年間)棒グラフ用データ」の計算
   static YearlyPaymentChartData buildYearlyPaymentBarChartData({
-    required PaymentSource selectedSource,
+    required List<PaymentSource> selectedSources,
     required Map<String, List<MonthlySalarySummaryItem>> groupedBySource,
     required int endYear, // 基準となる終了年（例: 2026年なら 2022〜2026年を表示）
   }) {
@@ -249,9 +249,16 @@ class SalaryAggregator {
 
     // 支払い元でフィルタリング
     final filtered =
-        selectedSource.id == DummySource.allDummySource.id
+        _includesAllSources(selectedSources)
             ? groupedBySource
-            : {selectedSource.id: groupedBySource[selectedSource.id] ?? []};
+            : Map.fromEntries(
+              selectedSources.map(
+                (source) => MapEntry(
+                  source.id,
+                  groupedBySource[source.id] ?? <MonthlySalarySummaryItem>[],
+                ),
+              ),
+            );
 
     for (final list in filtered.values) {
       for (final s in list) {

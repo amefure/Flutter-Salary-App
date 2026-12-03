@@ -28,16 +28,16 @@ void main() {
   });
 
   group('ChartSalaryViewModel テスト', () {
-    test('初期化時にデータがロードされ、selectedSourceがALLになっていること', () {
+    test('初期化時にデータがロードされ、selectedSourcesがALLになっていること', () {
       final state = container.read(chartSalaryProvider);
 
       // 初期化でfetchAllが呼ばれているか
       verify(() => mockRepo.fetchAll()).called(1);
       // 初期ソースがALLか
-      expect(state.selectedSource.id, DummySource.allDummySource.id);
+      expect(state.selectedSources.single.id, DummySource.allDummySource.id);
     });
 
-    test('changeSourceを実行したとき、StateのselectedSourceが更新され、グラフデータが再計算されること', () {
+    test('changeSourceを実行したとき、選択元に応じてグラフデータが再計算されること', () {
       final source = fakePaymentSource(id: 'new_id');
       final otherSource = fakePaymentSource(id: 'other_id');
       when(() => mockRepo.fetchAll()).thenReturn([
@@ -55,7 +55,6 @@ void main() {
 
       // 検証
       final state = container.read(chartSalaryProvider);
-      expect(state.selectedSource.id, 'new_id');
       expect(state.selectedSources.map((item) => item.id), ['new_id']);
       expect(state.lineChartData, hasLength(1));
       expect(state.pieChartData.map((sector) => sector.name), ['株式会社Ame']);
@@ -106,13 +105,13 @@ void main() {
         'A',
         'B',
       });
-      // The five-year chart retains its legacy single-source selection.
-      expect(state.selectedSource.id, 'B');
+      expect(state.yearlyBarChartData.amounts.last, 3000);
 
       viewModel.changeSource(sourceA);
       state = container.read(chartSalaryProvider);
       expect(state.selectedSources.map((source) => source.id), ['B']);
       expect(state.yearlySummaryData.paymentAmount, 2000);
+      expect(state.yearlyBarChartData.amounts.last, 2000);
     });
 
     test('全個別支払元の選択と最後の解除をAllに正規化すること', () {
@@ -140,7 +139,6 @@ void main() {
       expect(state.selectedSources.map((source) => source.id), [
         DummySource.allDummySource.id,
       ]);
-      expect(state.selectedSource.id, DummySource.allDummySource.id);
       expect(state.yearlySummaryData.paymentAmount, 3000);
       expect(state.lineChartData, hasLength(2));
       expect(state.pieChartData, hasLength(2));

@@ -16,9 +16,6 @@ class ChartSalaryState {
   /// 折れ線・円グラフと年次サマリーの表示対象（All または複数の個別支払元）
   final List<PaymentSource> selectedSources;
 
-  /// 5年間の棒グラフの表示対象（既存の単一支払元選択を維持）
-  final PaymentSource selectedSource;
-
   /// 表示中の年月(月単位のグラフ用)
   final int selectedYear;
 
@@ -49,7 +46,6 @@ class ChartSalaryState {
     required this.allSalaries,
     required this.sourceList,
     required this.selectedSources,
-    required this.selectedSource,
     required this.selectedYear,
     required this.chartDisplayMode,
 
@@ -66,7 +62,6 @@ class ChartSalaryState {
       allSalaries: [],
       sourceList: [],
       selectedSources: [DummySource.allDummySource],
-      selectedSource: DummySource.allDummySource,
       selectedYear: DateTime.now().year,
       chartDisplayMode: ChartDisplayMode.line,
       groupedBySource: {},
@@ -82,7 +77,6 @@ class ChartSalaryState {
     List<Salary>? allSalaries,
     List<PaymentSource>? sourceList,
     List<PaymentSource>? selectedSources,
-    PaymentSource? selectedSource,
     int? selectedYear,
     ChartDisplayMode? chartDisplayMode,
 
@@ -97,7 +91,6 @@ class ChartSalaryState {
       allSalaries: allSalaries ?? this.allSalaries,
       sourceList: sourceList ?? this.sourceList,
       selectedSources: selectedSources ?? this.selectedSources,
-      selectedSource: selectedSource ?? this.selectedSource,
       selectedYear: selectedYear ?? this.selectedYear,
       chartDisplayMode: chartDisplayMode ?? this.chartDisplayMode,
 

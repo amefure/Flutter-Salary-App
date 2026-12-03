@@ -214,6 +214,7 @@ class _ChartSourceSelector extends StatelessWidget {
               width: 280,
               height: 320,
               child: ListView(
+                primary: false,
                 padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 children:
@@ -244,6 +245,7 @@ class _ChartSourceSelector extends StatelessWidget {
           ],
         ),
         if (selectedIndividuals.length > 1)
+          const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Wrap(
@@ -255,8 +257,8 @@ class _ChartSourceSelector extends StatelessWidget {
                       .map(
                         (source) => Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 10,
+                            vertical: 6,
                           ),
                           decoration: BoxDecoration(
                             color: source.themaColorEnum.color.withValues(
@@ -269,7 +271,9 @@ class _ChartSourceSelector extends StatelessWidget {
                           ),
                           child: CustomText(
                             text: source.name,
-                            textSize: TextSize.S,
+                            textSize: TextSize.SS,
+                            fontWeight: FontWeight.bold,
+                            color: source.themaColorEnum.color,
                           ),
                         ),
                       )

@@ -353,7 +353,7 @@ void main() {
       }
 
       final result = SalaryAggregator.buildYearlyPaymentBarChartData(
-        selectedSource: source,
+        selectedSources: [source],
         groupedBySource: grouped,
         endYear: 2021,
       );
@@ -361,6 +361,47 @@ void main() {
       expect(result.years.length, 5);
       expect(result.years.first, 2017);
       expect(result.years.last, 2021);
+    });
+
+    test('buildYearlyPaymentBarChartData: 複数選択した支払元を合算すること', () {
+      final sourceA = fakePaymentSource(id: 'A');
+      final sourceB = fakePaymentSource(id: 'B');
+      final sourceC = fakePaymentSource(id: 'C');
+      final grouped = {
+        'A': [
+          MonthlySalarySummaryItem(
+            createdAt: DateTime(2024, 1),
+            paymentAmount: 100,
+            netSalary: 80,
+            source: sourceA,
+          ),
+        ],
+        'B': [
+          MonthlySalarySummaryItem(
+            createdAt: DateTime(2024, 2),
+            paymentAmount: 200,
+            netSalary: 160,
+            source: sourceB,
+          ),
+        ],
+        'C': [
+          MonthlySalarySummaryItem(
+            createdAt: DateTime(2024, 3),
+            paymentAmount: 300,
+            netSalary: 240,
+            source: sourceC,
+          ),
+        ],
+      };
+
+      final result = SalaryAggregator.buildYearlyPaymentBarChartData(
+        selectedSources: [sourceA, sourceB],
+        groupedBySource: grouped,
+        endYear: 2024,
+      );
+
+      expect(result.years, [2020, 2021, 2022, 2023, 2024]);
+      expect(result.amounts, [0, 0, 0, 0, 300]);
     });
   });
 }

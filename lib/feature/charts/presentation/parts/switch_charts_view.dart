@@ -222,6 +222,7 @@ class SwitchChartsView extends ConsumerWidget {
           Expanded(
             flex: 1,
             child: SingleChildScrollView(
+              primary: false,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,

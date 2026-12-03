@@ -64,22 +64,10 @@ class ChartSalaryViewModel extends StateNotifier<ChartSalaryState> {
         selected.isEmpty || selected.length == availableSources.length
             ? [DummySource.allDummySource]
             : selected;
-    final currentBarSourceExists =
-        state.selectedSource.id == DummySource.allDummySource.id ||
-        availableIds.contains(state.selectedSource.id);
-    final barSource =
-        normalizedSelection.any(
-              (source) => source.id == DummySource.allDummySource.id,
-            )
-            ? DummySource.allDummySource
-            : currentBarSourceExists
-            ? state.selectedSource
-            : DummySource.allDummySource;
     state = state.copyWith(
       allSalaries: allSalaries,
       sourceList: sourceList,
       selectedSources: normalizedSelection,
-      selectedSource: barSource,
       groupedBySource: grouped,
     );
     _applyMonthlyLineChart();
@@ -88,13 +76,9 @@ class ChartSalaryViewModel extends StateNotifier<ChartSalaryState> {
   }
 
   /// グラフ・サマリーの支払い元を個別に追加・解除する。
-  /// 5年間の棒グラフは既存の単一選択動作を維持する。
   void changeSource(PaymentSource source) {
     if (source.id == DummySource.allDummySource.id) {
-      state = state.copyWith(
-        selectedSources: [DummySource.allDummySource],
-        selectedSource: DummySource.allDummySource,
-      );
+      state = state.copyWith(selectedSources: [DummySource.allDummySource]);
     } else {
       final availableSources =
           state.sourceList
@@ -125,18 +109,7 @@ class ChartSalaryViewModel extends StateNotifier<ChartSalaryState> {
           selectedSources.length == availableSources.length;
       final normalizedSelection =
           isAllSelected ? [DummySource.allDummySource] : selectedSources;
-      final barSource =
-          isAllSelected
-              ? DummySource.allDummySource
-              : selectedSources.firstWhere(
-                (item) => item.id == source.id,
-                orElse: () => selectedSources.first,
-              );
-
-      state = state.copyWith(
-        selectedSources: normalizedSelection,
-        selectedSource: barSource,
-      );
+      state = state.copyWith(selectedSources: normalizedSelection);
     }
     _applyMonthlyLineChart();
     _applyYearlySummary();
@@ -181,7 +154,7 @@ class ChartSalaryViewModel extends StateNotifier<ChartSalaryState> {
   /// 「③ 年別合計金額(5年間)棒グラフ用データ」を計算し反映
   void _applyYearlyBarChart() {
     final chartData = SalaryAggregator.buildYearlyPaymentBarChartData(
-      selectedSource: state.selectedSource,
+      selectedSources: state.selectedSources,
       groupedBySource: state.groupedBySource,
       endYear: state.barChartEndYear,
     );
