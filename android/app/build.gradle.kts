@@ -68,6 +68,12 @@ android {
             // 本番用
             manifestPlaceholders["admobAppId"] = secretProperties["ADMOB_APP_ID"] as String
             signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
