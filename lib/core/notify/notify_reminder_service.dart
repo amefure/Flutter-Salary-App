@@ -42,7 +42,7 @@ class NotifyReminderService {
         );
 
     final initialized = await _notificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
     );
     if (initialized != true) {
       throw StateError('通知プラグインの初期化に失敗しました');
@@ -113,7 +113,7 @@ class NotifyReminderService {
   /// 毎月の給料日リマインダーをキャンセルする
   Future<void> cancelMonthlyReminder() async {
     await init();
-    await _notificationsPlugin.cancel(_reminderNotificationId);
+    await _notificationsPlugin.cancel(id: _reminderNotificationId);
   }
 
   /// 毎月の給料日リマインダーをスケジュール設定
@@ -137,7 +137,7 @@ class NotifyReminderService {
     await requestPermissions();
 
     // 既存の通知をリセット
-    await _notificationsPlugin.cancel(_reminderNotificationId);
+    await _notificationsPlugin.cancel(id: _reminderNotificationId);
 
     const androidDetails = AndroidNotificationDetails(
       _channelId,
@@ -170,19 +170,17 @@ class NotifyReminderService {
 
     // 毎月繰り返しの通知を登録
     await _notificationsPlugin.zonedSchedule(
-      _reminderNotificationId,
-      '給料の記録はお済みですか？',
-      body,
-      scheduledDate,
-      notificationDetails,
+      id: _reminderNotificationId,
+      title: '給料の記録はお済みですか？',
+      body: body,
+      scheduledDate: scheduledDate,
+      notificationDetails: notificationDetails,
       // 正確なアラーム権限がない端末では、通知自体が登録されないことを
       // 避けるため省電力中も動く不正確なアラームにフォールバックする。
       androidScheduleMode:
           exactAlarmAllowed == true
               ? AndroidScheduleMode.exactAllowWhileIdle
               : AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.dayOfMonthAndTime,
     );
   }
