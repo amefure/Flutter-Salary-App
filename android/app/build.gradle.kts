@@ -28,7 +28,7 @@ android {
     compileSdk = 36 // flutter.compileSdkVersion
     // flutter.ndkVersionを使用しない
     // 上記はflutterSDK自体に依存しているNDKバージョンのため
-    ndkVersion = "28.0.13004108"
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
