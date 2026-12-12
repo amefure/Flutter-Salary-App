@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:salary/core/api/api_exception.dart';
 import 'package:salary/core/auth/auth_state.dart';
+import 'package:salary/core/auth/restore_credential_manager.dart';
 import 'package:salary/core/config/public_policy_config.dart';
 import 'package:salary/core/models/salary.dart';
 import 'package:salary/core/data_source/realm_data_source.dart';
@@ -16,26 +19,34 @@ import 'package:salary/feature/salary/data/salary_repository_impl.dart';
 import 'package:salary/feature/salary/domain/salary_repository.dart';
 import 'package:salary/feature/salary/list_salary/list_salary_view_model.dart';
 
-final authStateProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
+final authStateProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((
+  ref,
+) {
   final authRepository = ref.read(authRepositoryProvider);
   final repository = RealmDataSource();
   final salaryRepository = ref.read(salaryRepositoryProvider);
   final paymentRepository = ref.read(cloudPaymentRepositoryProvider);
-  return AuthStateNotifier(ref, authRepository, repository, salaryRepository, paymentRepository);
-  },
-);
+  final restoreCredentialManager = ref.read(restoreCredentialManagerProvider);
+  return AuthStateNotifier(
+    ref,
+    authRepository,
+    repository,
+    salaryRepository,
+    paymentRepository,
+    restoreCredentialManager,
+  );
+});
 
 class AuthStateNotifier extends StateNotifier<AuthState> {
-
   AuthStateNotifier(
-      this._ref,
-      this._authRepository,
-      this._realmRepository,
-      this._salaryRepository,
-      this._paymentRepository
-      ) : super(const AuthState()) {
-    // 初回インスタンス化時にユーザー情報を取得する
-    _fetchAndSetUpUser();
+    this._ref,
+    this._authRepository,
+    this._realmRepository,
+    this._salaryRepository,
+    this._paymentRepository,
+    this._restoreCredentialManager,
+  ) : super(const AuthState()) {
+    _initialize();
   }
 
   final Ref _ref;
@@ -43,15 +54,17 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   final RealmDataSource _realmRepository;
   final SalaryRepository _salaryRepository;
   final CloudPaymentRepository _paymentRepository;
+  final RestoreCredentialManager _restoreCredentialManager;
+
+  Future<void> _initialize() async {
+    await _restoreCredentialManager.initialize();
+    await _fetchAndSetUpUser();
+  }
 
   /// アプリVer3.0以降 新規登録処理(メール認証あり)
   /// STEP1：メール送信
-  Future<void> registerSendEmail({
-    required String email,
-  }) async {
-    await _authRepository.registerSendEmail(
-        email: email,
-    );
+  Future<void> registerSendEmail({required String email}) async {
+    await _authRepository.registerSendEmail(email: email);
   }
 
   /// アプリVer3.0以降 新規登録処理(メール認証あり)
@@ -69,16 +82,16 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     required String jobCategory,
   }) async {
     final user = await _authRepository.registerFinal(
-        name: name,
-        email: email,
-        signature: signature,
-        expires: expires,
-        password: password,
-        passwordConfirm: passwordConfirm,
-        region: region,
-        birthday: birthday,
-        job: job,
-        jobCategory: jobCategory
+      name: name,
+      email: email,
+      signature: signature,
+      expires: expires,
+      password: password,
+      passwordConfirm: passwordConfirm,
+      region: region,
+      birthday: birthday,
+      job: job,
+      jobCategory: jobCategory,
     );
     // ローカルデータを他ユーザーのデータを削除
     _deleteOtherData(user.id);
@@ -88,14 +101,8 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   }
 
   /// ログイン
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
-    final user = await _authRepository.login(
-      email: email,
-      password: password,
-    );
+  Future<void> login({required String email, required String password}) async {
+    final user = await _authRepository.login(email: email, password: password);
     // ローカルデータを他ユーザーのデータを削除
     _deleteOtherData(user.id);
     // クラウドデータの同期
@@ -109,15 +116,20 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     final allPaymentSources = _realmRepository.fetchAll<PaymentSource>();
 
     /// ログインユーザーIDと異なる支払い元を抽出(nullは対象外)
-    final targetSourceIds = allPaymentSources
-        .where((source) => source.publicUserId != null && source.publicUserId != userId)
-        .map((source) => source.id)
-        .toList();
+    final targetSourceIds =
+        allPaymentSources
+            .where(
+              (source) =>
+                  source.publicUserId != null && source.publicUserId != userId,
+            )
+            .map((source) => source.id)
+            .toList();
 
     /// 対象の支払い元の給料データを算出
-    final targetSalaries = allSalaries
-        .where((salary) => targetSourceIds.contains(salary.source?.id))
-        .toList();
+    final targetSalaries =
+        allSalaries
+            .where((salary) => targetSourceIds.contains(salary.source?.id))
+            .toList();
     if (targetSourceIds.isNotEmpty || targetSalaries.isNotEmpty) {
       /// 支払い元と給料情報を削除する
       _realmRepository.deleteByIds<PaymentSource>(targetSourceIds);
@@ -154,11 +166,11 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   }
 
   /// ユーザー情報取得 & State更新
-  Future<void> _fetchAndSetUpUser({
-    bool isForce = false
-  }) async {
+  Future<void> _fetchAndSetUpUser({bool isForce = false}) async {
     // すでにログイン済みなら取得しない && 強制取得かどうか
-    if (state.isLogin && !isForce) { return; }
+    if (state.isLogin && !isForce) {
+      return;
+    }
     // ローカルからキャッシュユーザーを取得
     final cachedUser = await _authRepository.getCachedUser();
     if (cachedUser != null) {
@@ -200,6 +212,19 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
 
   /// ログアウト
   Future<void> logout() async {
+    if (Platform.isAndroid) {
+      try {
+        await _authRepository.logout();
+      } finally {
+        try {
+          await _authRepository.clearCachedUser();
+        } finally {
+          state = state.copyWith(null);
+        }
+      }
+      return;
+    }
+
     await _authRepository.logout();
     _clearUser();
   }
@@ -216,10 +241,11 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   /// 公開フラグをリセット
   void _resetPublicPaymentSources() {
     final allPaymentSources = _realmRepository.fetchAll<PaymentSource>();
-    final targetSourceIds = allPaymentSources
-        .where((source) => source.publicUserId != null)
-        .map((source) => source.id)
-        .toList();
+    final targetSourceIds =
+        allPaymentSources
+            .where((source) => source.publicUserId != null)
+            .map((source) => source.id)
+            .toList();
     for (var id in targetSourceIds) {
       _realmRepository.updateById(id, (PaymentSource paymentSource) {
         paymentSource.publicUserId = null;
@@ -244,17 +270,17 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     required String jobCategory,
   }) async {
     await _authRepository.updateProfile(
-        name: name,
-        region: region,
-        birthday: birthday,
-        job: job,
-        jobCategory: jobCategory
+      name: name,
+      region: region,
+      birthday: birthday,
+      job: job,
+      jobCategory: jobCategory,
     );
     final updateUser = state.user?.copyWith(
-        name: name,
-        region: region,
-        birthday: birthday,
-        job: job
+      name: name,
+      region: region,
+      birthday: birthday,
+      job: job,
     );
     state = state.copyWith(updateUser);
   }
@@ -262,7 +288,7 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   /// プロフィール情報更新
   Future<void> updatePolicyProfile() async {
     await _authRepository.updatePolicyProfile(
-        publishPolicyVersion: PublicPolicyConfig.version,
+      publishPolicyVersion: PublicPolicyConfig.version,
     );
     // 同意日が更新されているので念のため再度取得する
     await fetchUser();
@@ -271,12 +297,9 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   /// プロフィール情報更新
   Future<void> changeEmail({
     required String newEmail,
-    required String password
-}) async {
-    await _authRepository.changeEmail(
-      newEmail: newEmail,
-      password: password
-    );
+    required String password,
+  }) async {
+    await _authRepository.changeEmail(newEmail: newEmail, password: password);
     // メールアドレスが変更されているので再度取得する
     await fetchUser();
   }

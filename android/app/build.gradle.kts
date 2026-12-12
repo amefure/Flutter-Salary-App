@@ -42,8 +42,8 @@ android {
 
     defaultConfig {
         applicationId = "com.ame.Salary"
-        // flutter.minSdkVersionを使用しない
-        minSdk = flutter.minSdkVersion
+        // Restore CredentialsはAPI 28以上。未対応端末は通常ログインへフォールバックする。
+        minSdk = 24
         // flutter.targetSdkVersionを使用しない
         targetSdk = 36
         versionCode = flutter.versionCode
@@ -80,6 +80,9 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
 }
 
 flutter {
