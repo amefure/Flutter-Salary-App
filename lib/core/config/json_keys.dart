@@ -1,4 +1,3 @@
-
 abstract class CommonJsonKeys {
   static const ids = 'ids';
   static const data = 'data';
@@ -59,6 +58,13 @@ abstract class AuthJsonKeys {
   static const newEmail = 'new_email';
   static const password = 'password';
   static const passwordConfirmation = 'password_confirmation';
+}
+
+abstract class RestoreCredentialJsonKeys {
+  static const challengeId = 'challenge_id';
+  static const credential = 'credential';
+  static const credentialId = 'credential_id';
+  static const options = 'options';
 }
 
 abstract class AuthProfileJsonKeys {
