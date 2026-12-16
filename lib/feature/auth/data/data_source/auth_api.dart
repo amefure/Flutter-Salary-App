@@ -22,6 +22,7 @@ class AuthApi {
       '/register/send-email',
       body: body,
       requiresAuth: false,
+      sensitive: true,
     );
   }
 
@@ -32,11 +33,17 @@ class AuthApi {
       '/register/final',
       body: body,
       requiresAuth: false,
+      sensitive: true,
     );
   }
 
   Future<Map<String, dynamic>> login(Map<String, dynamic> body) async {
-    return await _client.post('/login', body: body, requiresAuth: false);
+    return await _client.post(
+      '/login',
+      body: body,
+      requiresAuth: false,
+      sensitive: true,
+    );
   }
 
   Future<Map<String, dynamic>> restoreRegistrationOptions() async {
