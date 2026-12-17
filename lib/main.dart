@@ -16,8 +16,10 @@ import 'package:salary/core/providers/premium_function_state_notifier.dart';
 import 'package:salary/core/providers/theme_mode_notifier.dart';
 import 'package:salary/core/repository/biometrics_service.dart';
 import 'package:salary/core/repository/password_repository.dart';
+import 'package:salary/core/update/forced_update_service.dart';
 import 'package:salary/core/utils/custom_colors.dart';
 import 'package:salary/core/utils/logger.dart';
+import 'package:salary/feature/app_update/forced_update_screen.dart';
 import 'package:salary/feature/root/root_tab_view.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:salary/feature/app_lock/app_lock_setting_screen.dart';
@@ -31,8 +33,6 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 void main() async {
   /// ===== イニシャライズ =====
   WidgetsFlutterBinding.ensureInitialized();
-  // AdMob初期化
-  MobileAds.instance.initialize();
   // 生体認証有効チェック
   BiometricsService().checkAvailability();
   // 通知パーミッション
@@ -44,6 +44,11 @@ void main() async {
   }
   // Firebase初期化
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final updateRequired = await ForcedUpdateService().isUpdateRequired();
+  if (!updateRequired) {
+    // AdMob初期化
+    MobileAds.instance.initialize();
+  }
   // FirebaseAnalyticsのインスタンスを作成
   FirebaseAnalytics _ = FirebaseAnalytics.instance;
 
@@ -59,8 +64,11 @@ void main() async {
   // エントリーポイントでreadを使いたいため先にProviderContainerを構築しておく
   final passwordRepo = container.read(passwordRepositoryProvider);
   final didRestoreSession =
-      await container.read(restoreCredentialManagerProvider).initialize();
-  final isLockEnabled = await passwordRepo.isLockEnabled();
+      updateRequired
+          ? false
+          : await container.read(restoreCredentialManagerProvider).initialize();
+  final isLockEnabled =
+      updateRequired ? false : await passwordRepo.isLockEnabled();
 
   /// ===== プロバイダーイニシャライズ =====
 
@@ -79,8 +87,11 @@ void main() async {
     UncontrolledProviderScope(
       container: container,
       child: MyApp(
+        updateRequired: updateRequired,
         startScreen:
-            didRestoreSession && !isLockEnabled
+            updateRequired
+                ? const ForcedUpdateScreen()
+                : didRestoreSession && !isLockEnabled
                 ? const AppLockSettingScreen(
                   isEntry: true,
                   isStartupSetup: true,
@@ -93,30 +104,39 @@ void main() async {
   );
 
   // Androidの権限ダイアログはActivityが表示された後でないと要求できない。
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    try {
-      await NotifyReminderService().requestPermissions();
-    } catch (error) {
-      logger('通知権限の要求に失敗しました: $error');
-    }
-  });
+  if (!updateRequired) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await NotifyReminderService().requestPermissions();
+      } catch (error) {
+        logger('通知権限の要求に失敗しました: $error');
+      }
+    });
+  }
 }
 
 /// アプリのルートWidget
 /// テーマ用
 class MyApp extends ConsumerWidget {
   final Widget startScreen;
+  final bool updateRequired;
 
-  const MyApp({super.key, required this.startScreen});
+  const MyApp({
+    super.key,
+    required this.startScreen,
+    required this.updateRequired,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // ユーザー変更を検知したら全体をリフレッシュする
     final mode = ref.watch(themeModeProvider);
-    // アプリ起動時にインスタンス化しておく(初回ユーザー取得処理)
-    final _ = ref.read(authStateProvider);
-    // アプリ起動時にプレミアム解放チェックAPIを実行しておく
-    final _ = ref.read(premiumFunctionStateProvider);
+    if (!updateRequired) {
+      // アプリ起動時にインスタンス化しておく(初回ユーザー取得処理)
+      ref.read(authStateProvider);
+      // アプリ起動時にプレミアム解放チェックAPIを実行しておく
+      ref.read(premiumFunctionStateProvider);
+    }
     final brightness = switch (mode) {
       AppThemeMode.light => Brightness.light,
       AppThemeMode.dark => Brightness.dark,

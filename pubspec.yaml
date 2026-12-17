@@ -7,7 +7,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # リリース手順：https://appdev-room.com/flutter-release
 # ビルド等するとキャッシュ等が膨大なので以下コマンドでクリーンにしておく
 # $ flutter clean
-version: 2.6.3+52
+# ビルド番号は強制アップデートに利用(Remote Config：minimum_supported_build)
+# https://console.firebase.google.com/project/salary-5453e/config/env/firebase?hl=ja
+version: 2.6.4+53
 
 environment:
   sdk: ^3.7.2
@@ -46,6 +48,7 @@ dependencies:
   in_app_review: ^2.0.12
   share_plus: ^12.0.2
   path_provider: ^2.1.6
+  firebase_remote_config: ^5.5.0
 
 dependency_overrides:
   # 2.5.0's JNI Pigeon bridge fails to resolve getAll on Android.
