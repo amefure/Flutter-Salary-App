@@ -2,12 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:salary/core/common/overlay/app_dialog.dart';
-import 'package:salary/core/repository/biometrics_service.dart';
-import 'package:salary/core/repository/password_repository.dart';
 import 'package:salary/core/utils/custom_colors.dart';
 import 'package:salary/core/common/components/custom/custom_elevated_button.dart';
 import 'package:salary/core/common/components/custom/custom_text_view.dart';
-import 'package:salary/core/utils/logger.dart';
 import 'package:salary/feature/app_lock/app_lock_setting_state.dart';
 import 'package:salary/feature/app_lock/app_lock_setting_view_model.dart';
 import 'package:salary/feature/root/root_tab_view.dart';
@@ -31,36 +28,46 @@ enum _KeypadType {
 
   /// 数字かどうか
   bool get isNumber => int.tryParse(label) != null;
+
   /// 削除ボタンか
   bool get isDelete => this == _KeypadType.delete;
+
   /// 空白（反応させないボタン）か
   bool get isEmpty => this == _KeypadType.empty;
 }
 
 class AppLockSettingScreen extends ConsumerWidget {
-  const AppLockSettingScreen({super.key, this.isEntry = true});
+  const AppLockSettingScreen({
+    super.key,
+    this.isEntry = true,
+    this.isStartupSetup = false,
+  });
   final bool isEntry;
+  final bool isStartupSetup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = appLockSettingProvider(isEntry);
     final state = ref.watch(provider);
     final viewModel = ref.read(provider.notifier);
+
     /// 認証成功時のハンドリング
     listerIsAuthenticated(context, ref, provider);
+
     /// 認証失敗時のハンドリング
-    ref.listen<bool>(provider.select((s) => s.isFailed),
-          (previous, next) async {
-        if (next) {
-          final _ = await AppDialog.show(
-            context: context,
-            message: '認証に失敗しました。再度認証してください。',
-            type: DialogType.error,
-          );
-          ref.read(provider.notifier).resetIsFailed();
-        }
-      },
-    );
+    ref.listen<bool>(provider.select((s) => s.isFailed), (
+      previous,
+      next,
+    ) async {
+      if (next) {
+        final _ = await AppDialog.show(
+          context: context,
+          message: '認証に失敗しました。再度認証してください。',
+          type: DialogType.error,
+        );
+        ref.read(provider.notifier).resetIsFailed();
+      }
+    });
 
     return CupertinoPageScaffold(
       backgroundColor: CustomColors.foundation(context),
@@ -82,12 +89,11 @@ class AppLockSettingScreen extends ConsumerWidget {
 
             // 生体認証ON / OFFでボタンのだしわけ
             // かつ 登録モードではない
-            if (state.isBiometricsAvailable && !isEntry && !state.isInputComplete)
+            if (state.isBiometricsAvailable &&
+                !isEntry &&
+                !state.isInputComplete)
               /// 生体認証ボタン
-              SizedBox(
-                height: 50,
-                child: _biometricsButton(viewModel),
-              )
+              SizedBox(height: 50, child: _biometricsButton(viewModel))
             else
               /// パスワード認証ボタン
               SizedBox(
@@ -98,8 +104,8 @@ class AppLockSettingScreen extends ConsumerWidget {
             const Spacer(),
 
             Material(
-                color: CustomColors.foundation(context),
-                child: _buildNumberPad(viewModel)
+              color: CustomColors.foundation(context),
+              child: _buildNumberPad(viewModel),
             ),
           ],
         ),
@@ -108,33 +114,42 @@ class AppLockSettingScreen extends ConsumerWidget {
   }
 
   void listerIsAuthenticated(
-      BuildContext context,
-      WidgetRef ref,
-      ProviderListenable<AppLockSettingState> provider,
+    BuildContext context,
+    WidgetRef ref,
+    ProviderListenable<AppLockSettingState> provider,
   ) {
-    ref.listen<bool>(provider.select((s) => s.isAuthenticated), (previous, next) async {
-        if (next) {
-          if (isEntry) {
-            /// 登録モードならダイアログを表示して終了
-            final _ = await AppDialog.show(
-              context: context,
-              message: 'パスワードでアプリをロックしました。',
-              type: DialogType.success,
-            );
-            // 成功時にはtrueを明示的に返す
-            Navigator.of(context).pop(true);
-          } else {
-            /// 通常遷移ならタブルートに飛ばす
+    ref.listen<bool>(provider.select((s) => s.isAuthenticated), (
+      previous,
+      next,
+    ) async {
+      if (next) {
+        if (isEntry) {
+          /// 登録モードならダイアログを表示して終了
+          final _ = await AppDialog.show(
+            context: context,
+            message: 'パスワードでアプリをロックしました。',
+            type: DialogType.success,
+          );
+          if (!context.mounted) return;
+          if (isStartupSetup) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const RootTabView()),
+              MaterialPageRoute(builder: (_) => const RootTabView()),
             );
+          } else {
+            // 成功時にはtrueを明示的に返す
+            Navigator.of(context).pop(true);
           }
+        } else {
+          /// 通常遷移ならタブルートに飛ばす
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const RootTabView()),
+          );
         }
-      },
-    );
+      }
+    });
   }
-
 
   /// パスワード表示用ボックスレイアウト
   Widget _passwordBox(AppLockSettingState state) {
@@ -148,9 +163,10 @@ class AppLockSettingScreen extends ConsumerWidget {
             height: 20,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: index < state.inputPassword.length
-                  ? CustomColors.thema
-                  : Colors.grey,
+              color:
+                  index < state.inputPassword.length
+                      ? CustomColors.thema
+                      : Colors.grey,
             ),
           ),
         );
@@ -160,9 +176,9 @@ class AppLockSettingScreen extends ConsumerWidget {
 
   /// パスワード認証ボタン
   Widget _passwordAuthButton(
-      bool isInputComplete,
-      AppLockSettingViewModel viewModel
-      ) {
+    bool isInputComplete,
+    AppLockSettingViewModel viewModel,
+  ) {
     return CustomElevatedButton(
       text: isEntry ? '登録' : '解除',
       onPressed: () async {
@@ -174,7 +190,8 @@ class AppLockSettingScreen extends ConsumerWidget {
           viewModel.executeInputPassword();
         }
       },
-      backgroundColor: isInputComplete ? CustomColors.thema : CustomColors.themaGray,
+      backgroundColor:
+          isInputComplete ? CustomColors.thema : CustomColors.themaGray,
     );
   }
 
@@ -188,9 +205,7 @@ class AppLockSettingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildNumberPad(
-      AppLockSettingViewModel viewModel
-      ) {
+  Widget _buildNumberPad(AppLockSettingViewModel viewModel) {
     return GridView.builder(
       shrinkWrap: true,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -206,22 +221,19 @@ class AppLockSettingScreen extends ConsumerWidget {
           child: Container(
             decoration: BoxDecoration(
               color: CustomColors.thema,
-              border: Border.all(
-                color: Colors.white,
-                width: 0.3,
-              ),
+              border: Border.all(color: Colors.white, width: 0.3),
             ),
 
             alignment: Alignment.center,
             child:
-            keyType.isDelete
-                ? const Icon(Icons.backspace, color: Colors.white)
-                : CustomText(
-              text: keyType.label,
-              color: Colors.white,
-              textSize: TextSize.L,
-              fontWeight: FontWeight.bold,
-            ),
+                keyType.isDelete
+                    ? const Icon(Icons.backspace, color: Colors.white)
+                    : CustomText(
+                      text: keyType.label,
+                      color: Colors.white,
+                      textSize: TextSize.L,
+                      fontWeight: FontWeight.bold,
+                    ),
           ),
         );
       },
@@ -236,4 +248,3 @@ class AppLockSettingScreen extends ConsumerWidget {
     }
   }
 }
-

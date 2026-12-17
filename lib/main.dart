@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:salary/core/auth/auth_state_notifier.dart';
+import 'package:salary/core/auth/restore_credential_manager.dart';
 import 'package:salary/core/common/overlay/global_error_overlay.dart';
 import 'package:salary/core/common/overlay/global_loading_overlay.dart';
 import 'package:salary/core/data_source/shared_preferences_data_source.dart';
@@ -45,6 +46,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // FirebaseAnalyticsのインスタンスを作成
   FirebaseAnalytics _ = FirebaseAnalytics.instance;
+
   /// ===== イニシャライズ =====
 
   /// ===== プロバイダーイニシャライズ =====
@@ -52,13 +54,14 @@ void main() async {
   final prefs = await SharedPreferences.getInstance();
 
   final container = ProviderContainer(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-    ],
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
   );
   // エントリーポイントでreadを使いたいため先にProviderContainerを構築しておく
   final passwordRepo = container.read(passwordRepositoryProvider);
+  final didRestoreSession =
+      await container.read(restoreCredentialManagerProvider).initialize();
   final isLockEnabled = await passwordRepo.isLockEnabled();
+
   /// ===== プロバイダーイニシャライズ =====
 
   /// ===== ディープリンクイニシャライズ =====
@@ -68,6 +71,7 @@ void main() async {
     logger('ディープリンクから遷移: $destination');
     container.read(deepLinkProvider.notifier).navigateTo(destination);
   });
+
   /// ===== ディープリンクイニシャライズ =====
 
   runApp(
@@ -76,7 +80,12 @@ void main() async {
       container: container,
       child: MyApp(
         startScreen:
-            isLockEnabled
+            didRestoreSession && !isLockEnabled
+                ? const AppLockSettingScreen(
+                  isEntry: true,
+                  isStartupSetup: true,
+                )
+                : isLockEnabled
                 ? const AppLockSettingScreen(isEntry: false)
                 : const RootTabView(),
       ),
@@ -98,10 +107,7 @@ void main() async {
 class MyApp extends ConsumerWidget {
   final Widget startScreen;
 
-  const MyApp({
-    super.key,
-    required this.startScreen,
-  });
+  const MyApp({super.key, required this.startScreen});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,8 +160,7 @@ class MyApp extends ConsumerWidget {
           children: [
             if (child != null) child,
 
-            if (loadingState.isLoading)
-              const GlobalLoadingOverlay(),
+            if (loadingState.isLoading) const GlobalLoadingOverlay(),
 
             if (errorMessage != null)
               GlobalErrorOverlay(
