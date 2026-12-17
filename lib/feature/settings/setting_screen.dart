@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:salary/core/auth/auth_state_notifier.dart';
 import 'package:salary/core/common/overlay/app_dialog.dart';
 import 'package:salary/core/config/app_string.dart';
@@ -34,6 +36,8 @@ abstract class _StaticUrl {
       'https://appdev-room.com/app-terms-of-service';
   static const String storeRequestReview =
       'https://apps.apple.com/jp/app/%E3%82%B7%E3%83%B3%E3%83%97%E3%83%AB%E7%B5%A6%E6%96%99%E8%A8%98%E9%8C%B2/id6744486398?action=write-review';
+  static const String playStoreListing =
+      'https://play.google.com/store/apps/details?id=com.ame.Salary';
   static const String contact = 'https://appdev-room.com/contact';
 }
 
@@ -375,6 +379,25 @@ class SettingScreen extends StatelessWidget {
             CupertinoIcons.hand_thumbsup,
             () {
               _launchURL(_StaticUrl.storeRequestReview);
+            },
+          ),
+        if (Platform.isAndroid)
+          _settingListTile(
+            context,
+            'アプリをレビューする',
+            CupertinoIcons.hand_thumbsup,
+            () async {
+              try {
+                await InAppReview.instance.openStoreListing();
+              } on PlatformException {
+                final launched = await launchUrl(
+                  Uri.parse(_StaticUrl.playStoreListing),
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!launched) {
+                  throw StateError('Google Playストアを開けませんでした。');
+                }
+              }
             },
           ),
 
